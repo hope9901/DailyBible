@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { crawlDurannoQt } from "@/lib/crawler";
-import { saveDailyWord, isNotionConfigured } from "@/lib/notion";
+import { saveDailyWord, isDailyWordNotionConfigured } from "@/lib/notion";
 import { getKstComponents } from "@/lib/qt-date";
 
 async function runCrawl(targetDate: string) {
@@ -11,7 +11,7 @@ async function runCrawl(targetDate: string) {
     success: true,
     date: targetDate,
     dailyWord: crawled,
-    storageMode: isNotionConfigured() ? "notion" : "local-fallback",
+    storageMode: isDailyWordNotionConfigured() ? "notion" : "local-fallback",
   });
 }
 

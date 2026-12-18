@@ -216,7 +216,10 @@ async function fetchDurannoVersionHtml(
  * 두란노 생명의 삶 웹페이지에서 특정 날짜(YYYY-MM-DD)의
  * 개역개정(d=k)과 우리말성경(d=w) 본문을 모두 크롤링합니다.
  */
-export async function crawlDurannoQt(date: string): Promise<DailyWordData> {
+export async function crawlDurannoQt(
+  date: string,
+  options: { strict?: boolean } = {}
+): Promise<DailyWordData> {
   const sourceUrl = `https://www.duranno.com/qt/view/bible.asp?qtDate=${encodeURIComponent(date)}`;
 
   try {
@@ -245,11 +248,18 @@ export async function crawlDurannoQt(date: string): Promise<DailyWordData> {
       };
     }
 
+    if (options.strict) {
+      throw new Error(
+        `No bible verses parsed from Duranno page for ${date} (page layout may have changed)`
+      );
+    }
     if (FALLBACK_DAILY_WORDS[date]) {
       return FALLBACK_DAILY_WORDS[date];
     }
     return parsedKrv;
   } catch (error) {
+    // strict 모드(정기 크롤러)에서는 샘플 데이터를 오늘 날짜로 저장하지 않고 실패로 처리합니다.
+    if (options.strict) throw error;
     console.warn(`[Crawler] Failed to fetch live page for ${date}:`, error);
     if (FALLBACK_DAILY_WORDS[date]) {
       return FALLBACK_DAILY_WORDS[date];
