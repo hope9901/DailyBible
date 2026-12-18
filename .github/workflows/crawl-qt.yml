@@ -4,6 +4,9 @@ on:
   schedule:
     # 한국 시간(KST, UTC+9) 매일 00:30은 UTC 기준 전날 15:30입니다.
     - cron: "30 15 * * *"
+    # 백업 실행 (KST 02:30): GitHub 러너 네트워크 장애 등으로 첫 실행이 실패해도 그날 말씀을 수집합니다.
+    # Notion 저장은 날짜 기준 upsert라서 두 번 실행돼도 중복이 생기지 않습니다.
+    - cron: "30 17 * * *"
   workflow_dispatch:
     inputs:
       target_date:
@@ -18,12 +21,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies

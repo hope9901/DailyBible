@@ -37,6 +37,21 @@ interface LocalStoreSchema {
 
 const LOCAL_STORE_PATH = path.join(process.cwd(), ".data", "local-store.json");
 
+function isRealEnvValue(value: string | undefined): boolean {
+  return Boolean(value && value.trim() && !value.includes("xxxx"));
+}
+
+/**
+ * 일일 말씀(Daily_Word) 저장에 필요한 Notion 환경 변수만 설정되어 있는지 확인합니다.
+ * 크롤러는 QT_Logs/Users DB가 필요 없으므로 이 두 값만 있으면 Notion에 저장합니다.
+ */
+export function isDailyWordNotionConfigured(): boolean {
+  return (
+    isRealEnvValue(process.env.NOTION_API_KEY) &&
+    isRealEnvValue(process.env.NOTION_DAILY_WORD_DB_ID)
+  );
+}
+
 /**
  * Notion API 환경 변수가 모두 설정되어 있는지 확인합니다.
  */
@@ -83,7 +98,7 @@ function writeLocalStore(data: LocalStoreSchema): void {
  * 1. 일일 말씀(Daily_Word) 조회 및 저장 (개역개정 + 우리말성경 모두 포함)
  */
 export async function getDailyWord(date: string): Promise<DailyWordData> {
-  if (isNotionConfigured()) {
+  if (isDailyWordNotionConfigured()) {
     try {
       const notion = getNotionClient();
       const dbId = process.env.NOTION_DAILY_WORD_DB_ID!;
@@ -138,12 +153,15 @@ export async function getDailyWord(date: string): Promise<DailyWordData> {
   return crawled;
 }
 
-export async function saveDailyWord(word: DailyWordData): Promise<void> {
+export async function saveDailyWord(
+  word: DailyWordData,
+  options: { throwOnError?: boolean } = {}
+): Promise<void> {
   const store = readLocalStore();
   store.dailyWords[word.date] = word;
   writeLocalStore(store);
 
-  if (!isNotionConfigured()) return;
+  if (!isDailyWordNotionConfigured()) return;
 
   try {
     const notion = getNotionClient();
@@ -175,7 +193,8 @@ export async function saveDailyWord(word: DailyWordData): Promise<void> {
         rich_text: [{ text: { content: word.scripture } }],
       },
       ContentJson: {
-        rich_text: chunks.slice(0, 5),
+        // Notion rich_text 속성은 최대 100개 조각(조각당 2000자)까지 허용됩니다.
+        rich_text: chunks.slice(0, 100),
       },
     };
 
@@ -191,6 +210,7 @@ export async function saveDailyWord(word: DailyWordData): Promise<void> {
       });
     }
   } catch (err) {
+    if (options.throwOnError) throw err;
     console.warn("[Notion] Failed to upsert Daily_Word to Notion:", err);
   }
 }
